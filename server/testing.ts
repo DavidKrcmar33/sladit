@@ -49,7 +49,7 @@ export async function testServer(
     ANTHROPIC_API_KEY: 'test',
     ...env,
   })
-  const store = createStore(db)
+  const store = createStore(db, now)
   const calendar = fakeCalendar(config.appOrigin)
   const read = async (input: ExtractInput): Promise<ReadResult> => {
     const result = await extract(input)
