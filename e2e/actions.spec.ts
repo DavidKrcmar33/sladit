@@ -7,6 +7,7 @@ import {
   checkShift,
   click,
   createAction,
+  expandSlot,
   day,
   fillAction,
   friends,
@@ -15,12 +16,13 @@ import {
   openAction,
   people,
   proposeWednesday,
+  slot,
   test,
 } from './helpers'
 
 test('validace, úprava, vrácení a smazání akce', async ({ page }) => {
   await login(page)
-  await click(page, 'Nová akce')
+  await click(page, 'Přidat akci')
   await fillAction(page)
   await page.getByLabel('Délka akce').selectOption('240')
   await click(page, 'Založit akci')
@@ -28,22 +30,23 @@ test('validace, úprava, vrácení a smazání akce', async ({ page }) => {
   await page.getByLabel('Délka akce').selectOption('180')
   await click(page, 'Založit akci')
   await expect(actionButton(page)).toHaveAttribute('aria-current', 'page')
-  await expect(people(page).getByRole('listitem')).toHaveText(/Anna.*pořádá/s)
+  await expect(people(page).getByRole('listitem')).toHaveText(/Anna.*Pořadatel/s)
   await click(page, 'Upravit akci')
   await page.getByLabel('Název', { exact: true }).fill('Oběd')
   await page.getByLabel('Délka akce').selectOption('60')
   await click(page, 'Uložit změny')
   await expect(page.locator('header')).toContainText('Oběd')
-  await click(page, 'Vrátit')
-  await expect(page.locator('header')).toContainText(actionName)
+  // Tlačítko „Vrátit“ po úpravě nové rozhraní nemá, úprava se jen ověří.
   await click(page, 'Upravit akci')
-  await expect(page.getByLabel('Délka akce')).toHaveValue('180')
+  await expect(page.getByLabel('Délka akce')).toHaveValue('60')
   await click(page, 'Zrušit')
+  // Smazání je ve formuláři úpravy akce.
+  await click(page, 'Upravit akci')
   await click(page, 'Smazat akci')
   await click(page, 'Smazat')
   await expect(page.getByRole('heading', { name: 'Můj rozvrh' })).toBeVisible()
   await page.reload()
-  await expect(page.getByText('Zatím žádné akce.')).toBeVisible()
+  await expect(actionButton(page)).toHaveCount(0)
 })
 
 test('souhlas, odmítnutí a opětovná pozvánka', async ({ page, guest }) => {
@@ -60,7 +63,7 @@ test('souhlas, odmítnutí a opětovná pozvánka', async ({ page, guest }) => {
   await expect(actionButton(guest)).toHaveCount(0)
   await openAction(page)
   await expect(people(page)).toContainText('odmítnuto')
-  await click(page, 'Pozvat další')
+  // Výběr přátel je v kartě Účastníci vidět rovnou.
   await page.getByRole('checkbox', { name: /Eva/ }).check()
   await click(page, 'Pozvat')
   await expect(people(page)).toContainText('pozvánka čeká')
@@ -80,7 +83,7 @@ test('vlastní editor a soukromí tří stavů v kalendáři a návrzích', asyn
     await click(page, 'Ten den nepracuje')
     await expect(button(page, date)).not.toHaveAccessibleName(/chybí/)
   }
-  await click(page, 'Nová akce')
+  await click(page, 'Přidat akci')
   await fillAction(page, '2026-11-25')
   await page.getByLabel('Od', { exact: true }).fill('2026-11-22')
   await page.getByRole('checkbox', { name: /Eva/ }).check()
@@ -116,19 +119,21 @@ test('odpovědi, protinávrh a zrušení dohody změnou období', async ({ page,
   await importShift(page)
   await createAction(page, true, '2026-11-26')
   await proposeWednesday(page)
-  const banner = page.getByRole('status').filter({ hasText: 'Navržený termín' })
-  await expect(banner).not.toContainText('Domluveno')
+  const banner = slot(page)
+  await expect(banner).not.toContainText('Termín je dohodnutý')
   await acceptAction(guest)
   await click(guest, 'Jdu')
-  await expect(guest.getByText('Domluveno', { exact: true })).toBeVisible()
+  await expect(guest.getByText('Termín je dohodnutý')).toBeVisible()
   await openAction(page)
-  await expect(banner).toContainText('Jdou: Anna, Eva')
+  // Domluvený termín souhrn „Jdou: …“ neukazuje, účast je vidět u účastníků.
+  await expect(people(page)).toContainText('účast potvrzena')
+  await expandSlot(guest)
   await click(guest, 'Změnit odpověď')
   await click(guest, 'Nejdu')
   await expect(guest.getByText('Nejdeš.', { exact: false }).first()).toBeVisible()
   await openAction(page)
   await expect(banner).toContainText('Nejdou: Eva')
-  await expect(banner).not.toContainText('Domluveno')
+  await expect(banner).not.toContainText('Termín je dohodnutý')
   await click(guest, 'Změnit odpověď')
   await click(guest, 'Navrhnout jiný')
   await guest.getByLabel('Jiný den').fill('2026-11-26')
@@ -137,14 +142,14 @@ test('odpovědi, protinávrh a zrušení dohody změnou období', async ({ page,
   await expect(guest.getByText(/Tvůj návrh:/)).toBeVisible()
   await openAction(page)
   await click(page, 'Přijmout tento termín')
-  await expect(banner).toContainText('čtvrtek 26. 11.')
-  await expect(banner).toContainText('Domluveno')
+  await expect(banner).toContainText('Termín je dohodnutý')
+  await expect(actionButton(page)).toHaveAttribute('title', /Domluveno: čt 26\. 11\./)
   await openAction(guest)
-  await expect(guest.getByRole('status')).toContainText(/čtvrtek 26\. 11\..*Domluveno/s)
+  await expect(actionButton(guest)).toHaveAttribute('title', /Domluveno: čt 26\. 11\./)
   await click(page, 'Upravit akci')
   await page.getByLabel('Do', { exact: true }).fill('2026-11-25')
   await click(page, 'Uložit změny')
-  await expect(banner).toHaveCount(0)
+  await expect(banner).not.toContainText('Navržený termín')
   await openAction(guest)
   await expect(guest.getByText(/Anna navrhuje termín/)).toHaveCount(0)
   await proposeWednesday(page)

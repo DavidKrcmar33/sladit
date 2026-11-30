@@ -10,9 +10,12 @@ export const groupName = 'Deskový klub'
 export const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' })
 export const click = (page: Page, name: string | RegExp) => button(page, name).click()
-export const people = (page: Page) => page.getByRole('region', { name: 'Účastníci' })
+// Stránka akce má oblast „Účastníci“ a v ní seznam lidí se stejným názvem: bere se seznam.
+export const people = (page: Page) => page.getByRole('region', { name: 'Účastníci' }).last()
 export const actionButton = (page: Page) => button(page, /^Společná snídaně/)
 export const groupButton = (page: Page) => button(page, /^Deskový klub/)
+/** Oblast s navrženým termínem a odpověďmi na něj. */
+export const slot = (page: Page) => page.getByRole('region', { name: 'Domluva termínu' })
 export const day = (page: Page) => button(page, /úterý 24\. 11\.:/i)
 export const readButton = 'Přečíst podklady'
 
@@ -81,7 +84,6 @@ export async function checkShift(page: Page, label = 'R') {
 
 export async function sendRequest(page: Page, address: string) {
   await click(page, /^Přátelé/)
-  await click(page, 'Přidat přítele podle e-mailu')
   await page.getByLabel('E-mail kamaráda').fill(address)
   await click(page, 'Poslat žádost')
   await expect(button(page, `Zrušit žádost: ${address}`)).toBeVisible()
@@ -111,11 +113,11 @@ export async function fillAction(page: Page, to = '2026-11-25') {
 }
 
 export async function createAction(page: Page, invite = false, to?: string) {
-  await click(page, 'Nová akce')
+  await click(page, 'Přidat akci')
   await fillAction(page, to)
   if (invite) await page.getByRole('checkbox', { name: /Eva/ }).check()
   await click(page, 'Založit akci')
-  await expect(people(page)).toContainText('pořádá')
+  await expect(people(page)).toContainText('Pořadatel')
 }
 
 export async function openAction(page: Page) {
@@ -132,7 +134,7 @@ export async function acceptAction(guest: Page) {
 }
 
 export async function createGroup(page: Page) {
-  await click(page, 'Nová skupina')
+  await click(page, 'Přidat skupinu')
   await page.getByLabel('Název skupiny').fill(groupName)
   await click(page, 'Založit')
   await expect(page.getByRole('heading', { name: groupName })).toBeVisible()
@@ -142,7 +144,12 @@ export async function proposeWednesday(page: Page) {
   const proposal = page.getByRole('listitem').filter({ hasText: 'středa 25. 11.' })
   await expect(proposal).toContainText('08:00–11:00')
   await proposal.getByRole('button', { name: 'Navrhnout tento termín' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Navržený termín' })).toContainText(
-    'středa 25. 11., 08:00–11:00',
-  )
+  // Když nikdo jiný neodpovídá, je termín rovnou domluvený a pruh je sbalený. Den termínu
+  // je pak vidět v popisku akce v menu.
+  await expect(actionButton(page)).toHaveAttribute('title', /(Navrženo|Domluveno): st 25\. 11\./)
+}
+
+/** Domluvený termín má pruh sbalený: tlačítka kalendáře a odpovědí ukáže až „Změnit termín“. */
+export async function expandSlot(page: Page) {
+  await click(page, 'Změnit termín')
 }

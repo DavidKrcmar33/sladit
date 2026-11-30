@@ -11,7 +11,9 @@ import {
   importShift,
   login,
   openAction,
+  expandSlot,
   proposeWednesday,
+  slot,
   test,
 } from './helpers'
 
@@ -96,8 +98,10 @@ test('opakované kliknutí zapíše do falešného kalendáře jedinou událost'
   await createAction(page)
   await proposeWednesday(page)
   await button(page, 'Přidat').dblclick()
+  await expandSlot(page)
   await expect(button(page, 'V kalendáři · odebrat')).toBeVisible()
   await openAction(page)
+  await expandSlot(page)
   await expect(button(page, 'V kalendáři · odebrat')).toBeVisible()
   const events = server.calendar.events.get(address)
   expect([...(events?.values() ?? [])]).toEqual([expect.objectContaining({ title: actionName })])
@@ -120,17 +124,18 @@ test('automatický zápis po Jdu a odstranění po Nejdu', async ({ page, guest,
   await proposeWednesday(page)
   await openAction(guest)
   await click(guest, 'Jdu')
+  await expandSlot(guest)
   await expect(button(guest, 'V kalendáři · odebrat')).toBeVisible()
   const events = () => [...(server.calendar.events.get(address)?.values() ?? [])]
   expect(events()).toEqual([expect.objectContaining({ title: actionName })])
   await openAction(page)
-  await expect(page.getByText('Domluveno', { exact: true })).toBeVisible()
+  await expect(page.getByText('Termín je dohodnutý')).toBeVisible()
   await click(guest, 'Změnit odpověď')
   await click(guest, 'Nejdu')
   await expect(button(guest, 'Změnit odpověď')).toBeVisible()
   expect(events()).toEqual([])
   await openAction(page)
-  await expect(page.getByRole('status')).toContainText('Nejdou: Eva')
+  await expect(slot(page)).toContainText('Nejdou: Eva')
 })
 
 test('skutečné stažení ICS bez připojeného kalendáře', async ({ page }) => {

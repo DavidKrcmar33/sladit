@@ -29,10 +29,7 @@ test.describe('Omezený přístup', () => {
   })
 })
 
-test('po vypršení aktivní relace zmizí osobní data', async ({
-  page,
-  server,
-}) => {
+test('po vypršení aktivní relace zmizí osobní data', async ({ page, server }) => {
   const address = email()
   await login(page, 'Soukromé jméno', address)
   await click(page, 'Nastavení')
@@ -70,7 +67,7 @@ test('odložení a převzetí lokální akce bez původních osob', async ({ pag
   await action.click()
   await expect(button(page, 'Převzít')).toHaveCount(0)
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull()
-  await expect(people(page).getByRole('listitem')).toHaveText(/Organizátor.*pořádá/s)
+  await expect(people(page).getByRole('listitem')).toHaveText(/Organizátor.*Pořadatel/s)
   await click(page, 'Upravit akci')
   for (const [field, value] of [
     ['Název', sampleAction.name],

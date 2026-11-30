@@ -23,17 +23,14 @@ test('přijetí po prvním přihlášení a odebrání přítele', async ({ page
   await friends(page, guest)
   await click(page, 'Odebrat z přátel: Eva')
   await click(page, 'Odebrat')
-  await expect(page.getByText(/Zatím tu nikdo není/)).toBeVisible()
+  await expect(button(page, /^Odebrat z přátel/)).toHaveCount(0)
   await guest.reload()
   await click(guest, /^Přátelé/)
-  await expect(guest.getByText(/Zatím tu nikdo není/)).toBeVisible()
+  await expect(button(guest, /^Odebrat z přátel/)).toHaveCount(0)
 })
 
 for (const cancel of [false, true]) {
-  test(`${cancel ? 'zrušení odesílatelem' : 'odmítnutí příjemcem'}`, async ({
-    page,
-    guest,
-  }) => {
+  test(`${cancel ? 'zrušení odesílatelem' : 'odmítnutí příjemcem'}`, async ({ page, guest }) => {
     const address = email()
     await login(page)
     await sendRequest(page, address)
@@ -48,7 +45,7 @@ for (const cancel of [false, true]) {
     for (const user of [page, guest]) {
       await user.reload()
       await click(user, /^Přátelé/)
-      await expect(user.getByText(/Zatím tu nikdo není/)).toBeVisible()
+      await expect(button(user, /^Odebrat z přátel/)).toHaveCount(0)
       await expect(
         user.getByRole('heading', { name: /^(Žádosti o přátelství|Odeslané žádosti)$/ }),
       ).toHaveCount(0)
@@ -98,10 +95,14 @@ for (const [kind, invalid] of [
       await expect(button(user, 'Můj rozvrh')).toBeVisible()
       if (group) {
         if (invalid && user === guest) await expect(groupButton(user)).toHaveCount(0)
-        else await expect(groupButton(user)).toContainText(invalid ? 'Členové: 1' : 'Členové: 2')
+        else
+          await expect(groupButton(user)).toHaveAttribute(
+            'title',
+            invalid ? /Členové: 1/ : /Členové: 2/,
+          )
       } else {
         await click(user, /^Přátelé/)
-        if (invalid) await expect(user.getByText(/Zatím tu nikdo není/)).toBeVisible()
+        if (invalid) await expect(button(user, /^Odebrat z přátel/)).toHaveCount(0)
         else
           await expect(
             button(user, `Odebrat z přátel: ${user === guest ? 'Anna' : 'Eva'}`),
@@ -115,7 +116,7 @@ test('role ve skupině, předvýběr členů a zachování akce', async ({ page,
   await friends(page, guest)
   await createGroup(page)
   await click(page, 'Přidat do skupiny: Eva')
-  await expect(groupButton(page)).toContainText('Členové: 2')
+  await expect(groupButton(page)).toHaveAttribute('title', /Členové: 2/)
   await guest.reload()
   await groupButton(guest).click()
   await expect(guest.getByRole('heading', { name: groupName })).toBeVisible()
@@ -136,7 +137,7 @@ test('role ve skupině, předvýběr členů a zachování akce', async ({ page,
   await openAction(page)
   await expect(people(page)).toContainText('Eva')
   await groupButton(page).click()
-  await expect(groupButton(page)).toContainText('Členové: 1')
+  await expect(groupButton(page)).toHaveAttribute('title', /Členové: 1/)
   await click(page, 'Smazat skupinu')
   await click(page, 'Smazat')
   await expect(groupButton(page)).toHaveCount(0)
@@ -175,5 +176,5 @@ test('změna jména, odvolání mazání a dopad smazání na účastníky', asy
   await openAction(page)
   await expect(people(page).getByRole('listitem')).toHaveCount(1)
   await expect(people(page)).toContainText('Anna')
-  await expect(actionButton(page)).toContainText('Lidé: 1')
+  await expect(actionButton(page)).toHaveAttribute('title', /Lidé: 1/)
 })
