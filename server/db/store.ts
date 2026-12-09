@@ -269,7 +269,8 @@ function toConfirmed(row: ActionRow): ConfirmedSlot | null {
     : null
 }
 
-export function createStore(db: Db) {
+/** `now` jsou hodiny aplikace, stejné jako v createApp, aby testy s pevným časem platily i v SQL. */
+export function createStore(db: Db, now: () => Date = () => new Date()) {
   /** Doplní lidem zdroje a ruční úpravy. Volající odpovídá za to, že lidi smí vidět. */
   async function withSchedules<T extends PersonRow>(
     rows: T[],
@@ -487,9 +488,9 @@ export function createStore(db: Db) {
   ): Promise<Map<string, InviteLink[]>> {
     const rows = await db.query<InviteRow & { action_id: string }>(
       `select id, action_id, created_at, expires_at from action_links
-       where action_id = any($2) and created_by = $1 and revoked_at is null and expires_at > now()
+       where action_id = any($2) and created_by = $1 and revoked_at is null and expires_at > $3
        order by created_at`,
-      [viewerId, actionIds],
+      [viewerId, actionIds, now().toISOString()],
     )
     const result = new Map<string, InviteLink[]>()
     for (const row of rows) {
