@@ -51,6 +51,7 @@ const periodError = ref<string | null>(null)
 const retiming = ref(false)
 const newStart = ref('')
 const newEnd = ref('')
+const place = ref('')
 const log = useTemplateRef<HTMLElement>('log')
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 
@@ -68,6 +69,7 @@ watch(
     retiming.value = false
     newStart.value = question?.kind === 'shift' ? question.start : ''
     newEnd.value = question?.kind === 'shift' ? question.end : ''
+    place.value = ''
   },
   { immediate: true },
 )
@@ -121,6 +123,12 @@ function saveTime(question: Extract<SourceQuestion, { kind: 'shift' }>) {
     { type: 'time', start: newStart.value, end: newEnd.value },
     `Správně je ${newStart.value}–${newEnd.value}.`,
   )
+}
+
+function savePlace() {
+  const location = place.value.trim()
+  if (!location) return
+  answer([{ kind: 'place', location }], `Bývá to: ${location}.`)
 }
 
 function send() {
@@ -252,6 +260,34 @@ const bubbleMe = 'max-w-[85%] self-end rounded-2xl rounded-br-sm bg-accent px-3.
               </UiButton>
               <UiButton :disabled="sending" @click="skip(current.question)">Nevím</UiButton>
             </div>
+          </div>
+
+          <div
+            v-else-if="current.question.kind === 'place'"
+            :class="[bubbleApp, 'flex flex-col gap-2']"
+          >
+            <p>
+              U {{ current.question.count }}
+              {{ current.question.count === 1 ? 'bloku' : 'bloků' }} podklad neuvádí místo. Kde
+              bývají? Podle místa aplikace odhadne, jestli na akci stihneš dojet. Místo uvidíš jen
+              ty.
+            </p>
+            <form class="flex flex-wrap items-end gap-2" @submit.prevent="savePlace">
+              <label class="flex min-w-0 flex-1 flex-col gap-1 text-xs font-medium">
+                Místo
+                <input
+                  v-model="place"
+                  class="field-input"
+                  maxlength="200"
+                  autocomplete="off"
+                  placeholder="třeba Brno, Kounicova 1"
+                />
+              </label>
+              <UiButton variant="primary" type="submit" :disabled="sending || !place.trim()">
+                Uložit
+              </UiButton>
+              <UiButton :disabled="sending" @click="skip(current.question)">Nevím</UiButton>
+            </form>
           </div>
 
           <div v-else :class="[bubbleApp, 'flex flex-col gap-2']">

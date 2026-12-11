@@ -431,7 +431,7 @@ describe('doptání v prohlížeči', () => {
   it('opens the questions right after reading and applies a button answer', async () => {
     const { session } = await reviewing()
     const source = session.reviewSource.value!
-    expect(source.questions?.map((question) => question.kind)).toEqual(['period', 'shift'])
+    expect(source.questions?.map((question) => question.kind)).toEqual(['period', 'shift', 'place'])
 
     await session.answerReview(
       source.id,
@@ -440,6 +440,7 @@ describe('doptání v prohlížeči', () => {
     )
     expect(session.reviewSource.value?.questions?.map((question) => question.kind)).toEqual([
       'shift',
+      'place',
     ])
     expect(session.state.review.messages[source.id]).toEqual([
       { from: 'me', text: 'Platí 16.–22. 11. 2026.' },
