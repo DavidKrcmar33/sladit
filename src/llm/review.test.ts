@@ -135,6 +135,22 @@ describe('doptání: upozornění', () => {
   })
 })
 
+describe('místo bloku', () => {
+  it('carries the place from the reading to the shifts, and leaves out an empty one', () => {
+    const reading = timetable()
+    const placed = {
+      ...reading,
+      weekly: [
+        { ...reading.weekly[0], location: ' Q22, Brno – Černá Pole ' },
+        { ...reading.weekly[1], location: '' },
+      ],
+    }
+    const shifts = buildSource(basis(placed), []).shifts
+    expect(shifts.find((shift) => shift.label === 'P')?.location).toBe('Q22, Brno – Černá Pole')
+    expect(shifts.find((shift) => shift.label === 'Cv')).not.toHaveProperty('location')
+  })
+})
+
 describe('doptání: odpovědi', () => {
   it('re-expands the timetable over the answered period and stops asking', () => {
     const built = buildSource(basis(), [

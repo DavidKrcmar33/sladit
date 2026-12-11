@@ -49,6 +49,7 @@ function documentRanges(reading: Reading, period: DateRange, warnings: string[])
 
 function fromDated(entry: DatedEntry, warnings: string[]): ExpandedShift {
   const { date, weekday, start, end, label, raw, source } = entry
+  const location = entry.location?.trim()
   const mismatch = weekday !== 'none' && WEEKDAYS[weekdayOf(date) - 1] !== weekday
   if (mismatch) {
     warnings.push(
@@ -62,6 +63,7 @@ function fromDated(entry: DatedEntry, warnings: string[]): ExpandedShift {
     label,
     raw,
     source,
+    ...(location ? { location } : {}),
     uncertain: entry.uncertain || mismatch,
     origin: 'dated',
   }
@@ -77,6 +79,7 @@ function occursOn(entry: WeeklyEntry, date: DateString): boolean {
  */
 function fromWeekly(entry: WeeklyEntry, date: DateString): ExpandedShift {
   const { start, end, label, raw, source, uncertain, weeks } = entry
+  const location = entry.location?.trim()
   return {
     date,
     start,
@@ -84,6 +87,7 @@ function fromWeekly(entry: WeeklyEntry, date: DateString): ExpandedShift {
     label,
     raw,
     source,
+    ...(location ? { location } : {}),
     uncertain,
     ...(weeks === 'every' ? {} : { weeks }),
     origin: 'weekly',

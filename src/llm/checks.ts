@@ -36,8 +36,18 @@ function listed(items: string[]): string {
 
 /** Směna bez interní poznámky o původu. */
 function toShift(shift: ExpandedShift, uncertain: boolean): Shift {
-  const { date, start, end, label, raw, source, weeks } = shift
-  return { date, start, end, label, raw, uncertain, source, ...(weeks ? { weeks } : {}) }
+  const { date, start, end, label, raw, source, weeks, location } = shift
+  return {
+    date,
+    start,
+    end,
+    label,
+    raw,
+    uncertain,
+    source,
+    ...(weeks ? { weeks } : {}),
+    ...(location ? { location } : {}),
+  }
 }
 
 /** Výsledek čtení po kontrolách: obsah zdroje bez okruhu a parity, ty doplní extract.ts. */

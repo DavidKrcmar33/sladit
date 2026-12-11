@@ -18,6 +18,8 @@ const blockFields = {
   uncertain: z.boolean(),
   /** Kde v podkladu údaj je: buňka, řádek, strana. */
   source: z.string(),
+  /** Kde osoba ten blok je: učebna a areál, adresa, město. Prázdné, když to podklad neříká. */
+  location: z.string().optional(),
 }
 
 const differentTimes = {

@@ -12,6 +12,7 @@ function output(overrides: Record<string, unknown> = {}) {
     durationMinutes: 180,
     windowStart: '17:00',
     windowEnd: '23:00',
+    location: '',
     reply: 'Pivo příští týden večer na 3 hodiny.',
     ...overrides,
   }
@@ -37,6 +38,13 @@ describe('akce z jedné věty', () => {
       },
       reply: 'Pivo příští týden večer na 3 hodiny.',
     })
+  })
+
+  it('keeps the place from the sentence', () => {
+    expect(toDraft(output({ location: ' Brno, Zelňák ' }), today).details?.location).toBe(
+      'Brno, Zelňák',
+    )
+    expect(toDraft(output(), today).details).not.toHaveProperty('location')
   })
 
   it('rounds to half hours and moves a past period to today', () => {

@@ -50,6 +50,7 @@ Blok bez data, který se opakuje každý týden ve stejný den (školní rozvrh,
 - `label`: jednotné označení (R, O, N, D …) podle legendy nebo slovníku. Výuka má „ŠK“, směny a práce nikdy (podle „ŠK“ program pozná školní rozvrh). Když označení není, použij časy, například „6–14“.
 - `raw`: přesný text nebo značka z podkladu, ze které blok vznikl.
 - `uncertain`: `true`, když si údajem nejsi jistý.
+- `location`: kde osoba ten blok je, tak jak to podklad říká: učebna a areál, pracoviště, adresa nebo město („Q22, Brno – Černá Pole“, „Sklad Modřice“, „Praha“). Když to podklad neříká, nech prázdné a nic nedomýšlej.
 - `source`: kde v podkladu údaj je, aby ho šel dohledat. U Excelu list a buňka („Rozpis!C4“), u PDF nebo obrázku strana a místo („strana 1, řádek St, sloupec 13:00–14:50“), u textu řádek tak, jak je napsaný. U více podkladů začni číslem („Podklad 2: …“).
 
 Další pravidla:
@@ -66,7 +67,8 @@ Další pravidla:
   - „Volný den: 26. 11. 2026“ patří do `exceptDates` toho bloku,
   - „Lichý týden“ nebo „Sudý týden“ určuje `weeks`,
   - „Dále vyučují“ a podobné informace ignoruj.
-- Kódy učeben a skupin (Q22, n-oi) nejsou časy ani dny, ignoruj je.
+- Kód učebny (Q22) patří do `location`, kód skupiny (n-oi) ignoruj. Nejsou to časy ani dny.
+- Obecné místo z podkladu („Není-li v poznámce uvedeno jinak, probíhá výuka v areálu Brno - Černá Pole“) přidej ke každé učebně: „Q22, Brno – Černá Pole“. Jiné místo z poznámky u předmětu má přednost.
 
 ## Nehádej
 
