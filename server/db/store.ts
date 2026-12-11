@@ -269,10 +269,7 @@ function toConfirmed(row: ActionRow): ConfirmedSlot | null {
     : null
 }
 
-/**
- * Úložiště. `now` jsou hodiny aplikace (v testech posunuté), podle nich se počítá platnost
- * odkazů, aby nezávisela na hodinách databáze.
- */
+/** `now` jsou hodiny aplikace, stejné jako v createApp, aby testy s pevným časem platily i v SQL. */
 export function createStore(db: Db, now: () => Date = () => new Date()) {
   /** Doplní lidem zdroje a ruční úpravy. Volající odpovídá za to, že lidi smí vidět. */
   async function withSchedules<T extends PersonRow>(
