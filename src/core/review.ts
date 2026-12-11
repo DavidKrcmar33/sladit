@@ -48,6 +48,8 @@ export const SourceAnswerSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('holiday'), applies: z.boolean() }),
   /** Dny, kdy podklad neplatí (dovolená, volno). */
   z.object({ kind: z.literal('days-off'), dates: z.array(DateStringSchema).min(1).max(62) }),
+  /** Kde bývají bloky, u kterých podklad místo neuvádí. Doplní se jen tam, kde chybí. */
+  z.object({ kind: z.literal('place'), location: z.string().trim().min(1).max(200) }),
   /** Člověk neví, otázka se už neukáže a podklad zůstane, jak byl přečtený. */
   z.object({ kind: z.literal('skip'), questionId: z.string().min(1).max(200) }),
 ])
@@ -65,6 +67,8 @@ export function questionId(question: SourceQuestion): string {
       return 'period'
     case 'holiday':
       return 'holiday'
+    case 'place':
+      return 'place'
     case 'shift':
       return shiftQuestionId(question.raw, question.start, question.end)
   }
@@ -76,6 +80,7 @@ export function answeredQuestionIds(answers: SourceAnswer[]): Set<string> {
   for (const answer of answers) {
     if (answer.kind === 'period') ids.add('period')
     if (answer.kind === 'holiday') ids.add('holiday')
+    if (answer.kind === 'place') ids.add('place')
     if (answer.kind === 'shift') ids.add(shiftQuestionId(answer.raw, answer.start, answer.end))
     if (answer.kind === 'skip') ids.add(answer.questionId)
   }

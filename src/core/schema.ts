@@ -125,6 +125,8 @@ export const SourceQuestionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('holiday'),
     holidays: z.array(z.object({ date: DateStringSchema, name: z.string() })).min(1),
   }),
+  /** Bloky bez místa: kde bývají. Místo pomáhá odhadnout cestu na akci. */
+  z.object({ kind: z.literal('place'), count: z.number().int().positive() }),
 ])
 
 /**
