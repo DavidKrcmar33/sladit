@@ -16,7 +16,7 @@ import { buildSource, type ReviewBasis } from './review'
 import { systemInstruction } from './skill'
 
 /**
- * Čtení rozpisu ve čtyřech fázích (podrobně v docs/PIPELINE.md):
+ * Čtení rozpisu ve čtyřech fázích (podrobně v docs/AI.md):
  * 1. rozpoznání podkladu, 2. strukturální čtení (model), 3. převod na data (kód),
  * 4. kontroly a při nejistotě druhé, nezávislé čtení.
  */
