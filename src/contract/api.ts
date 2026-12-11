@@ -396,8 +396,6 @@ export const ReadingRequestSchema = z
     path: ['parts'],
   })
 
-export const ReadingResponseSchema = z.object({ person: OwnedPersonSchema })
-
 export const UpdateSourceRequestSchema = z.object({
   circle: z.string().trim().min(1).max(40).optional(),
   /** Odpověď na otázku, zda je týden s tímto dnem lichý, nebo sudý. */
@@ -459,7 +457,6 @@ export type User = z.infer<typeof UserSchema>
 export type MeResponse = z.infer<typeof MeResponseSchema>
 export type OwnedPerson = z.infer<typeof OwnedPersonSchema>
 export type ActionResource = z.infer<typeof ActionResourceSchema>
-export type OtherParticipant = z.infer<typeof OtherParticipantSchema>
 export type ActionInvite = z.infer<typeof ActionInviteSchema>
 export type ConfirmedSlot = z.infer<typeof ConfirmedSlotSchema>
 export type SlotResponse = z.infer<typeof SlotResponseSchema>
@@ -470,20 +467,16 @@ export type SentFriendRequest = z.infer<typeof SentFriendRequestSchema>
 export type FriendsResponse = z.infer<typeof FriendsResponseSchema>
 export type SendFriendRequestResponse = z.infer<typeof SendFriendRequestResponseSchema>
 export type AcceptInviteResponse = z.infer<typeof AcceptInviteResponseSchema>
-export type DayAttendance = z.infer<typeof DayAttendanceSchema>
 export type ActionView = z.infer<typeof ActionViewSchema>
 export type Group = z.infer<typeof GroupSchema>
 export type InviteLink = z.infer<typeof InviteLinkSchema>
 /** Starší název, totéž co InviteLink. */
-export type GroupInvite = InviteLink
 export type InvitePreview = z.infer<typeof InvitePreviewSchema>
 export type ReadingRequest = z.infer<typeof ReadingRequestSchema>
 export type UpdateSourceRequest = z.infer<typeof UpdateSourceRequestSchema>
 export type DraftActionResponse = z.infer<typeof DraftActionResponseSchema>
 export type Vote = z.infer<typeof VoteSchema>
-export type Poll = z.infer<typeof PollSchema>
 export type PollCandidate = z.infer<typeof PollCandidateSchema>
-export type CreatePollRequest = z.infer<typeof CreatePollRequestSchema>
 export type ClarifyResponse = z.infer<typeof ClarifyResponseSchema>
 export type ErrorResponse = z.infer<typeof ErrorResponseSchema>
 export type CalendarStatus = z.infer<typeof CalendarStatusSchema>
