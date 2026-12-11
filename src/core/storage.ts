@@ -14,7 +14,6 @@ export const STORAGE_KEY = 'sladit.v2'
 export const LEGACY_STORAGE_KEY = 'sladit.v1'
 
 export const StepSchema = z.enum(['intake', 'calendar'])
-export type Step = z.infer<typeof StepSchema>
 
 /** Co se ukládá. Obsah souborů, rozpracovaný člověk a vybraný den ne. */
 const StoredStateSchema = z.object({
@@ -116,13 +115,5 @@ export function loadState(storage: Pick<Storage, 'getItem'>): StoredState | null
     return legacy === null ? null : parseStored(migrateLegacy(JSON.parse(legacy)))
   } catch {
     return null
-  }
-}
-
-export function saveState(storage: Pick<Storage, 'setItem'>, state: StoredState): void {
-  try {
-    storage.setItem(STORAGE_KEY, JSON.stringify(state))
-  } catch {
-    // Plné nebo nedostupné úložiště: aplikace funguje dál, jen se nic neuloží.
   }
 }

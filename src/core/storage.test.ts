@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sampleAction } from './fixtures'
-import { LEGACY_STORAGE_KEY, STORAGE_KEY, loadState, saveState, type StoredState } from './storage'
+import { LEGACY_STORAGE_KEY, STORAGE_KEY, loadState, type StoredState } from './storage'
 
 function fakeStorage(initial?: string) {
   const data = new Map<string, string>()
@@ -18,11 +18,9 @@ const state: StoredState = {
   stepByActionId: { [sampleAction.id]: 'calendar' },
 }
 
-describe('saveState / loadState', () => {
+describe('loadState', () => {
   it('restores what was saved', () => {
-    const storage = fakeStorage()
-    saveState(storage, state)
-    expect(loadState(storage)).toEqual(state)
+    expect(loadState(fakeStorage(JSON.stringify(state)))).toEqual(state)
   })
 
   it('returns null when nothing is saved', () => {
@@ -51,16 +49,12 @@ describe('saveState / loadState', () => {
     })
   })
 
-  it('does not throw when the storage is full or unavailable', () => {
+  it('does not throw when the storage is unavailable', () => {
     const failing = {
       getItem: () => {
         throw new Error('blocked')
       },
-      setItem: () => {
-        throw new DOMException('full', 'QuotaExceededError')
-      },
     }
-    expect(() => saveState(failing, state)).not.toThrow()
     expect(loadState(failing)).toBeNull()
   })
 })
