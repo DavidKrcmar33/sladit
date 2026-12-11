@@ -155,6 +155,8 @@ test('doptání, parita a zahození nebo použití navržené opravy', async ({ 
   await click(page, 'Zavřít')
   await click(page, 'Odpovědět')
   await click(page, 'Ano')
+  await dialog.getByLabel('Místo').fill('Brno, Kounicova')
+  await click(page, 'Uložit')
   await click(page, 'Lichý')
   await expect(dialog).toContainText('Díky, víc se ptát nemusím')
   const laterTuesday = button(page, /úterý 1\. 12\.:/)
@@ -171,6 +173,7 @@ test('doptání, parita a zahození nebo použití navržené opravy', async ({ 
     await expect(page.getByLabel('Začátek směny 1')).toHaveValue(
       decision === 'Zahodit' ? '06:00' : '07:00',
     )
+    await expect(page.getByLabel('Místo směny 1')).toHaveValue('Brno, Kounicova')
     await click(page, 'Zavřít')
     if (decision === 'Zahodit') await click(page, 'Upřesnit podklad stridavy.txt')
   }
