@@ -95,12 +95,16 @@ function isHolidayBlock(shift: ExpandedShift): boolean {
   return shift.origin === 'weekly' && czechHolidayName(shift.date) !== null
 }
 
-/** Odpovědi, které se týkají už rozepsaných směn: nejisté bloky a svátky. */
+/** Odpovědi, které se týkají už rozepsaných směn: nejisté bloky, svátky a místo. */
 function patchShifts(expansion: Expansion, answers: SourceAnswer[]): Expansion {
   let shifts = expansion.shifts
   for (const answer of answers) {
     if (answer.kind === 'holiday' && !answer.applies) {
       shifts = shifts.filter((shift) => !isHolidayBlock(shift))
+    }
+    if (answer.kind === 'place') {
+      const { location } = answer
+      shifts = shifts.map((shift) => (shift.location ? shift : { ...shift, location }))
     }
     if (answer.kind !== 'shift') continue
     const key = blockKey(answer)
@@ -175,6 +179,12 @@ function findQuestions(
       .sort((a, b) => a.firstDate.localeCompare(b.firstDate))
       .slice(0, MAX_SHIFT_QUESTIONS),
   )
+
+  // Místo se ptá jednou za celý podklad: u směn bývá všude stejné.
+  const unplaced = expansion.shifts.filter(
+    (shift) => !shift.location && shift.date >= basis.period.from,
+  ).length
+  if (unplaced > 0) questions.push({ kind: 'place', count: unplaced })
 
   const answered = answeredQuestionIds(answers)
   return questions.filter((question) => !answered.has(questionId(question)))
@@ -255,5 +265,10 @@ export function describeChanges(
   if (removed.length > 0) changes.push(`Ubude směn: ${removed.length} (${listDates(removed)})`)
   if (added.length > 0) changes.push(`Přibude směn: ${added.length} (${listDates(added)})`)
   if (confirmed.length > 0) changes.push(`Potvrdí se nejisté čtení: ${confirmed.length}`)
+  const placed = after.shifts.filter((shift) => {
+    const previous = beforeIds.get(shiftId(shift))
+    return previous && shift.location && previous.location !== shift.location
+  })
+  if (placed.length > 0) changes.push(`Doplní se místo: ${placed.length}× ${placed[0].location}`)
   return changes
 }

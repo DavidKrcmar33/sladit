@@ -42,6 +42,8 @@ const ClarifyOutputSchema = z.object({
   /** Dny, kdy podklad neplatí. */
   daysOff: z.array(DateStringSchema),
   holidays: z.enum(['unchanged', 'applies', 'free']),
+  /** Kde bloky bez místa bývají. Prázdné, když o tom zpráva nic neříká. */
+  place: z.string(),
   /** Opravy nejistých bloků z otevřených otázek. */
   blocks: z.array(
     z.object({
@@ -71,6 +73,7 @@ export const CLARIFY_INSTRUCTION = [
   '- period: období, na které podklad platí, jen když ho zpráva říká. Neúplné datum doplň podle dneška a hledaného období.',
   '- daysOff: konkrétní dny, kdy podklad neplatí (dovolená, volno). Rozsah rozepiš na jednotlivé dny.',
   '- holidays: "free", když ve státní svátky rozvrh neplatí, "applies", když platí, jinak "unchanged".',
+  '- place: kde bloky bez místa bývají (město, budova, učebna), jen když to zpráva říká, třeba „Brno, Kounicova 1“. Jinak prázdné.',
   '- blocks: opravy nejistých bloků z otevřených otázek. raw, start a end opiš přesně z otázky.',
   'Nic si nevymýšlej. Co ve zprávě není, nech prázdné nebo "unchanged".',
   'reply: jedna krátká věta česky, co jsi pochopil. Když zprávu převést nejde, polož v ní krátkou doplňující otázku a změny nech prázdné.',
@@ -102,6 +105,8 @@ function describeQuestion(question: SourceQuestion): string {
       return `- Svátky: rozvrh vychází na ${question.holidays
         .map((holiday) => `${holiday.date} (${holiday.name})`)
         .join(', ')}.`
+    case 'place':
+      return `- Místo: u ${question.count} bloků v podkladu chybí.`
     case 'shift':
       return `- Nejistý blok: raw "${question.raw}", start ${question.start}, end ${question.end}, poprvé ${question.firstDate}, celkem ${question.count}×.`
   }
@@ -156,6 +161,7 @@ export function toAnswers(output: ClarifyOutput, questions: SourceQuestion[]): S
   if (output.holidays !== 'unchanged') {
     candidates.push({ kind: 'holiday', applies: output.holidays === 'applies' })
   }
+  if (output.place.trim()) candidates.push({ kind: 'place', location: output.place.trim() })
   // Opravit jde jen blok, na který se aplikace ptá, ne kterýkoli, který si model vymyslí.
   const open = new Set(
     questions.flatMap((question) =>

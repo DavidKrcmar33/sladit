@@ -71,6 +71,7 @@ describe('doptání: otázky ze čtení', () => {
         firstDate: '2026-11-19',
         count: 2,
       },
+      { kind: 'place', count: 4 },
     ])
   })
 
@@ -89,6 +90,7 @@ describe('doptání: otázky ze čtení', () => {
           raw: 'R',
           uncertain: false,
           source: 'B2',
+          location: 'Sklad',
         },
       ],
     })
@@ -136,6 +138,36 @@ describe('doptání: upozornění', () => {
 })
 
 describe('místo bloku', () => {
+  it('asks where the blocks without a place are and fills in only the missing places', () => {
+    const reading = timetable()
+    const partly = {
+      ...reading,
+      weekly: [{ ...reading.weekly[0], location: 'Q22' }, reading.weekly[1]],
+    }
+    expect(buildSource(basis(partly), []).questions.at(-1)).toEqual({ kind: 'place', count: 2 })
+    const answered = buildSource(basis(partly), [{ kind: 'place', location: 'Brno' }])
+    expect(answered.questions.map((question) => question.kind)).not.toContain('place')
+    expect(answered.shifts.map((shift) => `${shift.label} ${shift.location}`)).toEqual([
+      'P Q22',
+      'Cv Brno',
+      'P Q22',
+      'Cv Brno',
+    ])
+    const skipped = buildSource(basis(partly), [{ kind: 'skip', questionId: 'place' }])
+    expect(skipped.questions.map((question) => question.kind)).not.toContain('place')
+  })
+
+  it('does not ask about the place when every block has one', () => {
+    const reading = timetable()
+    const placed = {
+      ...reading,
+      weekly: reading.weekly.map((entry) => ({ ...entry, location: 'Q22' })),
+    }
+    expect(buildSource(basis(placed), []).questions.map((question) => question.kind)).not.toContain(
+      'place',
+    )
+  })
+
   it('carries the place from the reading to the shifts, and leaves out an empty one', () => {
     const reading = timetable()
     const placed = {
@@ -162,7 +194,7 @@ describe('doptání: odpovědi', () => {
       '2026-12-01',
       '2026-12-08',
     ])
-    expect(built.questions.map((question) => question.kind)).toEqual(['shift'])
+    expect(built.questions.map((question) => question.kind)).toEqual(['shift', 'place'])
     expect(built.warnings.join(' ')).not.toMatch(/Platnost rozpisu není/)
   })
 
@@ -173,7 +205,11 @@ describe('doptání: odpovědi', () => {
     const holiday = accepted.shifts.find((shift) => shift.date === '2026-11-17')!
     expect(holiday.uncertain).toBe(false)
     expect(accepted.warnings.join(' ')).not.toMatch(/státní svátek/)
-    expect(accepted.questions.map((question) => question.kind)).toEqual(['period', 'shift'])
+    expect(accepted.questions.map((question) => question.kind)).toEqual([
+      'period',
+      'shift',
+      'place',
+    ])
   })
 
   it('confirms, removes or retimes every occurrence of an uncertain block', () => {
@@ -192,13 +228,17 @@ describe('doptání: odpovědi', () => {
       { date: '2026-11-19', start: '13:00', end: '14:30', uncertain: false },
       { date: '2026-11-26', start: '13:00', end: '14:30', uncertain: false },
     ])
-    expect(retimed.questions.map((question) => question.kind)).toEqual(['period', 'holiday'])
+    expect(retimed.questions.map((question) => question.kind)).toEqual([
+      'period',
+      'holiday',
+      'place',
+    ])
   })
 
   it('leaves the source as read when a question is skipped', () => {
     const built = buildSource(basis(), [{ kind: 'skip', questionId: 'period' }])
     expect(built.coverage).toEqual([{ from: '2026-11-16', to: '2026-11-29' }])
-    expect(built.questions.map((question) => question.kind)).toEqual(['holiday', 'shift'])
+    expect(built.questions.map((question) => question.kind)).toEqual(['holiday', 'shift', 'place'])
   })
 
   it('removes the blocks on days off but keeps the days known', () => {

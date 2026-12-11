@@ -57,6 +57,7 @@ function output(overrides: Record<string, unknown> = {}) {
     period: [{ from: '2026-12-01', to: '2027-02-28' }],
     daysOff: ['2026-12-26', '2026-12-24', '2026-12-25', '2026-12-24'],
     holidays: 'unchanged',
+    place: '',
     blocks: [],
     ...overrides,
   }
@@ -90,6 +91,7 @@ describe('doptání vlastními slovy', () => {
     expect(text).toContain('- út 08:00–10:00 "Přednáška" (každý týden)')
     expect(text).toContain('Platnost: v podkladu není')
     expect(text).toContain('- Nejistý blok: raw "Cv?", start 12:00, end 14:00')
+    expect(text).toContain('- Místo: u 4 bloků v podkladu chybí.')
     expect(text).toContain('"""ve čtvrtek je to až od 13"""')
   })
 
@@ -135,6 +137,14 @@ describe('doptání vlastními slovy', () => {
         change: { type: 'time', start: '13:00', end: '14:00' },
       },
     ])
+  })
+
+  it('fills in the place of blocks from the message', async () => {
+    const result = await clarifyAnswers(
+      input('je to na Kounicově v Brně'),
+      model(output({ period: [], daysOff: [], place: ' Brno, Kounicova ' })),
+    )
+    expect(result.answers).toEqual([{ kind: 'place', location: 'Brno, Kounicova' }])
   })
 
   it('asks once more after an invalid reply and gives up after the second one', async () => {
