@@ -27,8 +27,9 @@ function connect() {
 
     <template v-if="status.state === 'off'">
       <p class="text-muted">
-        Aplikace z kalendáře čte jen časy, kdy v něm něco máš, bez názvů událostí. Potvrzené akce ti
-        může zapsat do vlastního kalendáře „Sladit“.
+        Aplikace z kalendáře čte jen časy, kdy v něm něco máš, a místa událostí, bez jejich názvů.
+        Místa vidíš jen ty a podle nich se počítá, jestli akci stihneš. Potvrzené akce ti může
+        zapsat do vlastního kalendáře „Sladit“.
       </p>
       <UiButton variant="primary" @click="connect">Připojit Google Kalendář</UiButton>
     </template>

@@ -88,7 +88,15 @@ const showMore = ref(
 /** Formulář i s dalšími možnostmi. Prázdné pole volbu vynechá. */
 function submitted(): NewActionInput {
   const { name, from, to, durationMinutes, windowStart, windowEnd } = input
-  const base = { name, from, to, durationMinutes, windowStart, windowEnd }
+  const base = {
+    name,
+    from,
+    to,
+    durationMinutes,
+    windowStart,
+    windowEnd,
+    ...(input.location?.trim() ? { location: input.location.trim() } : {}),
+  }
   return {
     ...base,
     ...(preferred.value ? { preferredStart: preferred.value } : {}),
@@ -159,6 +167,22 @@ const input = reactive<NewActionInput>(
         <label for="action-name" class="font-medium">Název</label>
         <input id="action-name" v-model="input.name" class="field-input" autocomplete="off" />
         <p v-if="errors.name" class="text-xs text-warn">{{ errors.name }}</p>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="action-location" class="font-medium">Místo (nepovinné)</label>
+        <input
+          id="action-location"
+          v-model="input.location"
+          class="field-input"
+          maxlength="120"
+          autocomplete="off"
+          placeholder="třeba Brno, Zelňák"
+        />
+        <p class="text-xs text-muted">
+          Podle místa aplikace pozná, kdo to z jiného města nestihne.
+        </p>
+        <p v-if="errors.location" class="text-xs text-warn">{{ errors.location }}</p>
       </div>
 
       <div class="grid grid-cols-2 gap-3">

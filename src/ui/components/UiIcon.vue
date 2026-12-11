@@ -1,5 +1,6 @@
 <script setup lang="ts">
 export type IconName =
+  | 'map-pin'
   | 'calendar-days'
   | 'party-popper'
   | 'users-round'
@@ -127,6 +128,10 @@ const paths: Record<IconName, string[]> = {
   'chevron-up': ['M6 15l6-6 6 6'],
   'chevron-down': ['M6 9l6 6 6-6'],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
+  'map-pin': [
+    'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z',
+    'M12 12.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  ],
 }
 </script>
 

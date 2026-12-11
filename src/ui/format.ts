@@ -87,11 +87,12 @@ function formatWindowList(windows: TimeRange[]): string {
 const PRIVATE_DAY = { available: 'může', busy: 'nemůže', unknown: 'nevíme' } as const
 
 /** Směna z rozpisu, nebo obsazený čas z Google Kalendáře, třeba „v kalendáři 18–21“. */
-function describeShift(shift: Pick<Shift, 'label' | 'start' | 'end' | 'raw'>): string {
+function describeShift(shift: Pick<Shift, 'label' | 'start' | 'end' | 'raw' | 'location'>): string {
+  const place = shift.location ? ` (${shift.location})` : ''
   if (shift.label === CALENDAR_LABEL && shift.raw === '') {
-    return `v kalendáři ${formatShiftTime(shift)}`
+    return `v kalendáři ${formatShiftTime(shift)}${place}`
   }
-  return `směna ${formatShiftSummary(shift)}`
+  return `směna ${formatShiftSummary(shift)}${place}`
 }
 
 export function describeCalendarDay({

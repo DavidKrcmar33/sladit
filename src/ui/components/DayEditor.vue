@@ -26,6 +26,8 @@ interface ShiftRow {
   end: string
   raw: string
   source?: string
+  /** Kde ten blok je. Podle místa aplikace počítá cestu na akci. */
+  location: string
 }
 
 let nextRowKey = 0
@@ -37,6 +39,7 @@ const rows = ref<ShiftRow[]>(
     end: shift.end,
     raw: shift.raw,
     source: shift.source,
+    location: shift.location ?? '',
   })),
 )
 const error = ref<string | null>(null)
@@ -47,7 +50,14 @@ onMounted(() => editor.value?.scrollIntoView({ block: 'nearest' }))
 const hasUncertainShift = computed(() => props.shifts.some((shift) => shift.uncertain))
 
 function addRow() {
-  rows.value.push({ key: nextRowKey++, label: '', start: '06:00', end: '14:00', raw: '' })
+  rows.value.push({
+    key: nextRowKey++,
+    label: '',
+    start: '06:00',
+    end: '14:00',
+    raw: '',
+    location: '',
+  })
 }
 
 function removeRow(key: number) {
@@ -57,7 +67,13 @@ function removeRow(key: number) {
 function save() {
   const shifts: Shift[] = []
   for (const row of rows.value) {
-    const result = ShiftSchema.safeParse({ ...row, date: props.date, uncertain: false })
+    const { location, ...rest } = row
+    const result = ShiftSchema.safeParse({
+      ...rest,
+      ...(location.trim() ? { location: location.trim() } : {}),
+      date: props.date,
+      uncertain: false,
+    })
     if (!result.success) {
       error.value = result.error.issues[0].message
       return
@@ -141,6 +157,14 @@ function save() {
           >
             <UiIcon name="close" />
           </button>
+          <input
+            v-model="row.location"
+            :aria-label="`Místo směny ${index + 1}`"
+            maxlength="200"
+            placeholder="Místo (nepovinné), třeba Q22, Brno – Černá Pole"
+            class="field-input col-span-3 -mt-1"
+          />
+          <span />
           <p v-if="row.source || row.raw" class="col-span-4 -mt-1 text-xs text-muted">
             V podkladu: {{ [row.raw, row.source].filter(Boolean).join(' · ') }}
           </p>

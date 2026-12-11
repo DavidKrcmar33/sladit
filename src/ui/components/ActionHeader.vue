@@ -67,6 +67,11 @@ const emit = defineEmits<{ edit: [] }>()
           <span class="inline-flex shrink-0 items-center gap-2"
             ><UiIcon name="users" :size="18" />Účastníci: {{ participantCount }}</span
           >
+          <span v-if="action.location" class="inline-flex min-w-0 items-center gap-2"
+            ><UiIcon name="map-pin" :size="18" class="shrink-0" /><span class="truncate">{{
+              action.location
+            }}</span></span
+          >
           <div class="flex -space-x-2" aria-label="Účastníci akce">
             <span
               v-for="person in participants.slice(0, 5)"
