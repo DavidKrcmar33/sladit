@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { serve } from '@hono/node-server'
 import { draftAction } from '@/llm/actionDraft'
 import { clarifyAnswers } from '@/llm/clarify'
+import { estimateTravel } from '@/llm/travel'
 import { buildSource } from '@/llm/review'
 import { depsFromConfig, extractWithReport } from '@/llm/extract'
 import { createApp } from './app'
@@ -60,6 +61,7 @@ async function start() {
     },
     clarify: (input) => clarifyAnswers(input, extractDeps),
     draftAction: (input) => draftAction(input, extractDeps),
+    estimateTravel: (pairs) => estimateTravel(pairs, extractDeps),
     clientDir: config.production ? './dist' : undefined,
   })
 

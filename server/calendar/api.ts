@@ -13,6 +13,8 @@ import { addDays } from '@/core/time'
 
 export const CALENDAR_SCOPES = {
   freeBusy: 'https://www.googleapis.com/auth/calendar.freebusy',
+  /** Čtení událostí, z nich aplikace bere jen místo (pro výpočet cesty), názvy ne. */
+  events: 'https://www.googleapis.com/auth/calendar.events.readonly',
   appCreated: 'https://www.googleapis.com/auth/calendar.app.created',
 } as const
 
@@ -46,6 +48,11 @@ export interface CalendarApi {
   exchangeCode(code: string, codeVerifier: string, redirectUri: string): Promise<CalendarGrant>
   accessToken(refreshToken: string): Promise<string>
   freeBusy(accessToken: string, timeMin: string, timeMax: string): Promise<BusyInterval[]>
+  /**
+   * Místa událostí v hlavním kalendáři (jen začátek, konec a místo, názvy ne). Bez oprávnění
+   * ke čtení událostí vrátí prázdný seznam.
+   */
+  eventPlaces(accessToken: string, timeMin: string, timeMax: string): Promise<BusyInterval[]>
   createCalendar(accessToken: string, name: string): Promise<string>
   /** Založí událost, nebo změní existující. Když existující mezitím zmizela, založí novou. */
   upsertEvent(
@@ -88,6 +95,20 @@ const FreeBusySchema = z.object({
   ),
 })
 const IdSchema = z.object({ id: z.string() })
+const EventsSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        location: z.string().optional(),
+        status: z.string().optional(),
+        transparency: z.string().optional(),
+        start: z.object({ dateTime: z.string().optional() }).optional(),
+        end: z.object({ dateTime: z.string().optional() }).optional(),
+      }),
+    )
+    .default([]),
+  nextPageToken: z.string().optional(),
+})
 
 export function realCalendar(clientId: string, clientSecret: string): CalendarApi {
   async function call(accessToken: string, method: string, path: string, body?: unknown) {
@@ -111,7 +132,7 @@ export function realCalendar(clientId: string, clientSecret: string): CalendarAp
         client_id: clientId,
         redirect_uri: redirectUri,
         response_type: 'code',
-        scope: `${CALENDAR_SCOPES.freeBusy} ${CALENDAR_SCOPES.appCreated}`,
+        scope: `${CALENDAR_SCOPES.freeBusy} ${CALENDAR_SCOPES.events} ${CALENDAR_SCOPES.appCreated}`,
         include_granted_scopes: 'true',
         access_type: 'offline',
         // Bez souhlasu znovu by Google obnovovací token podruhé nevydal.
@@ -174,6 +195,35 @@ export function realCalendar(clientId: string, clientSecret: string): CalendarAp
       const primary = FreeBusySchema.parse(await response.json()).calendars.primary
       if (!primary || primary.errors?.length) throw new Error('Obsazenost z kalendáře se nenačetla')
       return primary.busy
+    },
+    async eventPlaces(accessToken, timeMin, timeMax) {
+      const places: BusyInterval[] = []
+      let pageToken: string | undefined
+      for (let page = 0; page < 5; page++) {
+        const params = new URLSearchParams({
+          timeMin,
+          timeMax,
+          singleEvents: 'true',
+          maxResults: '250',
+          fields: 'items(location,status,transparency,start/dateTime,end/dateTime),nextPageToken',
+          ...(pageToken ? { pageToken } : {}),
+        })
+        const response = await call(accessToken, 'GET', `/calendars/primary/events?${params}`)
+        // Bez oprávnění ke čtení událostí (starší připojení, odškrtnutý souhlas) místa nejsou.
+        if (response.status === 403) return []
+        if (!response.ok) throw new Error(`Události z kalendáře se nenačetly (${response.status})`)
+        const data = EventsSchema.parse(await response.json())
+        for (const item of data.items) {
+          const location = item.location?.trim()
+          if (!location || item.status === 'cancelled' || item.transparency === 'transparent')
+            continue
+          if (!item.start?.dateTime || !item.end?.dateTime) continue
+          places.push({ start: item.start.dateTime, end: item.end.dateTime, location })
+        }
+        pageToken = data.nextPageToken
+        if (!pageToken) break
+      }
+      return places
     },
     async createCalendar(accessToken, name) {
       const response = await call(accessToken, 'POST', '/calendars', {
@@ -247,6 +297,13 @@ export function fakeCalendarCode(email: string): string {
 
 export function fakeCalendar(appOrigin: string): FakeCalendar {
   const expired = new Set<string>()
+  async function inRange(accessToken: string, timeMin: string, timeMax: string) {
+    const email = accessToken.split(':')[1]
+    return (fake.busy.get(email) ?? []).filter(
+      (interval) =>
+        new Date(interval.end) > new Date(timeMin) && new Date(interval.start) < new Date(timeMax),
+    )
+  }
   const fake: FakeCalendar = {
     busy: new Map(),
     events: new Map(),
@@ -283,12 +340,15 @@ export function fakeCalendar(appOrigin: string): FakeCalendar {
       return `fake-access:${email}`
     },
     async freeBusy(accessToken, timeMin, timeMax) {
-      const email = accessToken.split(':')[1]
-      return (fake.busy.get(email) ?? []).filter(
-        (interval) =>
-          new Date(interval.end) > new Date(timeMin) &&
-          new Date(interval.start) < new Date(timeMax),
-      )
+      // Jako skutečné freeBusy: jen časy, bez míst.
+      return (await inRange(accessToken, timeMin, timeMax)).map(({ start, end }) => ({
+        start,
+        end,
+      }))
+    },
+    async eventPlaces(accessToken, timeMin, timeMax) {
+      // Ve falešném kalendáři mají místo ty úseky obsazenosti, které ho dostaly v testu.
+      return (await inRange(accessToken, timeMin, timeMax)).filter((item) => item.location)
     },
     async createCalendar(accessToken, name) {
       const email = accessToken.split(':')[1]

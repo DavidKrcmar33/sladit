@@ -1,5 +1,5 @@
 import type { ActionResource, CalendarStatus } from '@/contract/api'
-import { busyToShifts, zonedTime } from '@/core/calendarBusy'
+import { busyToShifts, zonedTime, type BusyInterval } from '@/core/calendarBusy'
 import { addDays, mondayOf } from '@/core/time'
 import type { TokenCipher } from '../crypto'
 import type { CalendarConnection, Store } from '../db/store'
@@ -96,13 +96,13 @@ export function createCalendarService(deps: {
     const from = addDays(mondayOf(pragueDay(now())), -7)
     const to = addDays(from, BUSY_WEEKS * 7)
     await withAccess(connection, async (accessToken) => {
-      const intervals = await api!.freeBusy(
-        accessToken,
-        new Date(zonedTime(from, '00:00')).toISOString(),
-        new Date(zonedTime(to, '00:00')).toISOString(),
-      )
+      const timeMin = new Date(zonedTime(from, '00:00')).toISOString()
+      const timeMax = new Date(zonedTime(to, '00:00')).toISOString()
+      const intervals = await api!.freeBusy(accessToken, timeMin, timeMax)
+      // Místa událostí (bez názvů) pro výpočet cesty. Když se nenačtou, obsazenost platí dál.
+      const places = await api!.eventPlaces(accessToken, timeMin, timeMax).catch(() => [])
       await store.updateCalendar(connection.userId, {
-        busy: busyToShifts(intervals),
+        busy: busyToShifts(withPlaces(intervals, places)),
         syncedAt: now(),
       })
     })
@@ -251,3 +251,18 @@ export function createCalendarService(deps: {
 }
 
 export type CalendarService = ReturnType<typeof createCalendarService>
+
+/**
+ * Doplní úsekům obsazenosti místo z událostí, které se s nimi překrývají. freeBusy slučuje
+ * překrývající se události, úsek dostane místo první z nich.
+ */
+export function withPlaces(intervals: BusyInterval[], places: BusyInterval[]): BusyInterval[] {
+  return intervals.map((interval) => {
+    const start = new Date(interval.start).getTime()
+    const end = new Date(interval.end).getTime()
+    const place = places.find(
+      (item) => new Date(item.start).getTime() < end && new Date(item.end).getTime() > start,
+    )
+    return place?.location ? { ...interval, location: place.location } : interval
+  })
+}

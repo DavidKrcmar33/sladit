@@ -27,15 +27,17 @@ import {
   UpdateCalendarRequestSchema,
   UpdateSourceRequestSchema,
   VoteRequestSchema,
+  type ActionResource,
   type ConfirmedSlot,
   type ErrorResponse,
   type User,
 } from '@/contract/api'
 import { withAnchor } from '@/core/parity'
 import { DateStringSchema, type ActionDetails, type SourceContent } from '@/core/schema'
-import { windowFor } from '@/core/scheduler'
+import { DEFAULT_SCHEDULING_RULES, windowFor, type SchedulingRules } from '@/core/scheduler'
 import { toMinutes } from '@/core/time'
 import type { ActionDraft, ActionDraftInput } from '@/llm/actionDraft'
+import { pairKey, type PlacePair, type TravelEstimate } from '@/llm/travel'
 import type { ClarifyInput, ClarifyResult } from '@/llm/clarify'
 import type { ExtractInput } from '@/llm/extract'
 import { buildSource, describeChanges, type ReviewBasis } from '@/llm/review'
@@ -44,9 +46,9 @@ import { fakeCalendarCode, type CalendarApi } from './calendar/api'
 import { createCalendarService } from './calendar/service'
 import type { ServerConfig } from './config'
 import { tokenCipher } from './crypto'
-import type { Store } from './db/store'
+import type { Store, ViewPerson } from './db/store'
 import { InvalidSourceError, MAX_READING_BODY_BYTES, pragueDay, validateParts } from './reading'
-import { actionDaySlots, actionView } from './view'
+import { actionDaySlots, actionView, placesAround } from './view'
 
 export interface AppDeps {
   config: ServerConfig
@@ -58,6 +60,8 @@ export interface AppDeps {
   clarify: (input: ClarifyInput) => Promise<ClarifyResult>
   /** Akce z jedné věty (src/llm/actionDraft.ts). V testech se nahrazuje. */
   draftAction: (input: ActionDraftInput) => Promise<ActionDraft>
+  /** Odhad doby cesty mezi místy (src/llm/travel.ts). Bez něj se počítá s výchozí rezervou. */
+  estimateTravel?: (pairs: PlacePair[]) => Promise<TravelEstimate[]>
   now?: () => Date
   /** Adresář se sestaveným frontendem. Bez něj server podává jen API (vývoj, testy). */
   clientDir?: string
@@ -138,6 +142,51 @@ export function createApp(deps: AppDeps) {
   const secure = config.appOrigin.startsWith('https://')
   const redirectUri = `${config.appOrigin}/api/auth/google/callback`
   const calendarApi = deps.calendar ?? null
+
+  /**
+   * Pravidla plánovače s dobou cesty z míst účastníků na místo akce. Uložené odhady se vezmou
+   * hned, chybějící doptá AI (jen názvy míst, počítá se do denního limitu toho, kdo akci otevřel)
+   * a uloží. Když to nejde, platí pro ta místa výchozí rezerva.
+   */
+  async function travelRules(
+    userId: string,
+    resource: ActionResource,
+    people: ViewPerson[],
+  ): Promise<SchedulingRules> {
+    const destination = resource.details.location?.trim()
+    if (!destination) return DEFAULT_SCHEDULING_RULES
+    const places = placesAround(resource, people)
+    if (places.length === 0) return DEFAULT_SCHEDULING_RULES
+    const known = await store.travelTimes(places.map((place) => pairKey(place, destination)))
+    const missing = places.filter((place) => !known.has(pairKey(place, destination)))
+    if (missing.length > 0 && deps.estimateTravel) {
+      const reserved = await store.reserveReading(
+        userId,
+        pragueDay(now()),
+        config.readLimitPerUser,
+        config.readLimitTotal,
+      )
+      if (reserved === 'ok') {
+        try {
+          const estimates = await deps.estimateTravel(
+            missing.map((place) => ({ from: place, to: destination })),
+          )
+          const saved = estimates.map((estimate) => ({
+            key: pairKey(estimate.from, estimate.to),
+            minutes: estimate.minutes,
+          }))
+          await store.saveTravelTimes(saved)
+          for (const item of saved) known.set(item.key, item.minutes)
+        } catch (error) {
+          console.error('Odhad cesty selhal:', error instanceof Error ? error.message : error)
+        }
+      }
+    }
+    return {
+      ...DEFAULT_SCHEDULING_RULES,
+      travelMinutes: (place) => known.get(pairKey(place, destination)) ?? undefined,
+    }
+  }
   const calendar = createCalendarService({
     store,
     api: calendarApi,
@@ -629,7 +678,8 @@ export function createApp(deps: AppDeps) {
     await calendar.syncMany(await store.participantUserIds(c.req.param('id')))
     const found = await store.actionForView(user.id, c.req.param('id'))
     if (!found) return fail(c, 404, { error: 'Akce nenalezena.' })
-    return c.json({ view: actionView(user.id, found.action, found.people) })
+    const rules = await travelRules(user.id, found.action, found.people)
+    return c.json({ view: actionView(user.id, found.action, found.people, rules) })
   })
 
   api.patch('/actions/:id', async (c) => {
@@ -753,7 +803,8 @@ export function createApp(deps: AppDeps) {
     if (!date.success || date.data < from || date.data > to) {
       return fail(c, 400, { error: 'Den neleží v období akce.' })
     }
-    return c.json({ slots: actionDaySlots(found.action, found.people, date.data) })
+    const rules = await travelRules(user.id, found.action, found.people)
+    return c.json({ slots: actionDaySlots(found.action, found.people, date.data, rules) })
   })
 
   // Hlasování o 1–3 termínech místo jednoho návrhu.

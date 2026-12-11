@@ -1,6 +1,7 @@
 import type { SourceContent } from '@/core/schema'
 import type { ActionDraft, ActionDraftInput } from '@/llm/actionDraft'
 import type { ClarifyInput, ClarifyResult } from '@/llm/clarify'
+import type { PlacePair, TravelEstimate } from '@/llm/travel'
 import type { ExtractInput } from '@/llm/extract'
 import { createApp, type ReadResult } from './app'
 import { fakeGoogle } from './auth/google'
@@ -39,6 +40,8 @@ export async function testServer(
     details: null,
     reply: 'Nerozuměl jsem.',
   }),
+  /** Falešný odhad doby cesty. Bez něj se počítá s výchozí rezervou. */
+  estimateTravel?: (pairs: PlacePair[]) => Promise<TravelEstimate[]>,
 ) {
   const db = await pgliteDb()
   await migrate(db)
@@ -62,6 +65,7 @@ export async function testServer(
     extract: read,
     clarify,
     draftAction,
+    estimateTravel,
     now,
     calendar,
   })
