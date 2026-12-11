@@ -64,7 +64,6 @@ export const ReadingSchema = z.object({
   warnings: z.array(z.string()),
 })
 
-export type Weekday = (typeof WEEKDAYS)[number]
 export type DatedEntry = z.infer<typeof DatedEntrySchema>
 export type WeeklyEntry = z.infer<typeof WeeklyEntrySchema>
 export type Reading = z.infer<typeof ReadingSchema>

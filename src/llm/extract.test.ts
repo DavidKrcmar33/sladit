@@ -2,12 +2,16 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   UnreadableSourceError,
   defaultCircle,
-  extractSchedule,
   extractWithReport,
   type ExtractDeps,
+  type ExtractInput,
 } from './extract'
 import type { PreparedSource } from './ingest'
 import { readingJsonSchema, type Reading } from './reading'
+
+async function extractSchedule(input: ExtractInput, deps: ExtractDeps) {
+  return (await extractWithReport(input, deps)).source
+}
 
 function reading(overrides: Partial<Reading> = {}): Reading {
   return {

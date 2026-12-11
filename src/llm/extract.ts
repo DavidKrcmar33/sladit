@@ -241,10 +241,3 @@ export function defaultCircle(reading: Reading): string {
   const school = blocks.filter((block) => block.label.trim().toUpperCase() === 'ŠK').length
   return school > 0 && school * 2 >= blocks.length ? SCHOOL_CIRCLE : WORK_CIRCLE
 }
-
-export async function extractSchedule(
-  input: ExtractInput,
-  deps: ExtractDeps,
-): Promise<SourceContent> {
-  return (await extractWithReport(input, deps)).source
-}
