@@ -10,6 +10,7 @@ import slotResponses007 from './migrations/007_slot_responses.sql?raw'
 import actionLinks008 from './migrations/008_action_links.sql?raw'
 import scheduling009 from './migrations/009_scheduling.sql?raw'
 import dismissed010 from './migrations/010_dismissed_warnings.sql?raw'
+import places011 from './migrations/011_places.sql?raw'
 
 /**
  * Tenká vrstva nad databází. V produkci Postgres přes `pg`, ve vývoji a testech PGlite
@@ -33,6 +34,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '008_action_links', sql: actionLinks008 },
   { name: '009_scheduling', sql: scheduling009 },
   { name: '010_dismissed_warnings', sql: dismissed010 },
+  { name: '011_places', sql: places011 },
 ]
 
 export async function migrate(db: Db): Promise<string[]> {

@@ -30,6 +30,7 @@ describe('pgliteDb', () => {
       '008_action_links',
       '009_scheduling',
       '010_dismissed_warnings',
+      '011_places',
     ])
     await first.query("insert into users (id, google_sub, email, name) values ('u', 's', 'e', 'n')")
     await first.close()
@@ -64,6 +65,7 @@ describe('pgliteDb', () => {
       '008_action_links',
       '009_scheduling',
       '010_dismissed_warnings',
+      '011_places',
     ])
     expect(await db.query('select action_id, user_id, status from action_invites')).toEqual([
       { action_id: 'pivo', user_id: 'eva', status: 'accepted' },

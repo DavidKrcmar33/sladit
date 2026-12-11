@@ -104,6 +104,7 @@ interface ActionRow {
   weekend_window_start: string | null
   weekend_window_end: string | null
   min_people: number | null
+  location: string | null
   poll_deadline: Date | string | null
 }
 
@@ -188,16 +189,18 @@ function toDetails(row: ActionRow): ActionDetails {
       ? { weekendWindowStart: row.weekend_window_start, weekendWindowEnd: row.weekend_window_end }
       : {}),
     ...(row.min_people ? { minPeople: row.min_people } : {}),
+    ...(row.location ? { location: row.location } : {}),
   }
 }
 
-/** Volitelná pole akce v pořadí sloupců preferred_start, weekend_window_*, min_people. */
+/** Volitelná pole akce v pořadí sloupců preferred_start, weekend_window_*, min_people, location. */
 function extraDetails(details: ActionDetails): (string | number | null)[] {
   return [
     details.preferredStart ?? null,
     details.weekendWindowStart ?? null,
     details.weekendWindowEnd ?? null,
     details.minPeople ?? null,
+    details.location || null,
   ]
 }
 
@@ -1034,8 +1037,8 @@ export function createStore(db: Db, now: () => Date = () => new Date()) {
         const actionId = randomUUID()
         await tx.query(
           `insert into actions (id, owner_id, name, date_from, date_to, duration_minutes, window_start, window_end,
-             preferred_start, weekend_window_start, weekend_window_end, min_people)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+             preferred_start, weekend_window_start, weekend_window_end, min_people, location)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
           [
             actionId,
             ownerId,
@@ -1072,7 +1075,8 @@ export function createStore(db: Db, now: () => Date = () => new Date()) {
              = ($4, $5, $6, $7, $8) then confirmed_end end,
            name = $3, date_from = $4, date_to = $5, duration_minutes = $6,
            window_start = $7, window_end = $8,
-           preferred_start = $9, weekend_window_start = $10, weekend_window_end = $11, min_people = $12
+           preferred_start = $9, weekend_window_start = $10, weekend_window_end = $11, min_people = $12,
+           location = $13
          where owner_id = $1 and id = $2 returning id, confirmed_date`,
         [
           ownerId,
@@ -1165,6 +1169,28 @@ export function createStore(db: Db, now: () => Date = () => new Date()) {
         }
         return true
       })
+    },
+
+    // Odhady doby cesty mezi místy (klíč dvojice z src/llm/travel.ts)
+
+    /** Uložené odhady pro dané dvojice. Null minuty = místo nejde poznat. */
+    async travelTimes(keys: string[]): Promise<Map<string, number | null>> {
+      if (keys.length === 0) return new Map()
+      const rows = await db.query<{ pair_key: string; minutes: number | null }>(
+        'select pair_key, minutes from travel_times where pair_key = any($1)',
+        [keys],
+      )
+      return new Map(rows.map((row) => [row.pair_key, row.minutes]))
+    },
+
+    async saveTravelTimes(estimates: { key: string; minutes: number | null }[]): Promise<void> {
+      for (const estimate of estimates) {
+        await db.query(
+          `insert into travel_times (pair_key, minutes) values ($1, $2)
+           on conflict (pair_key) do update set minutes = $2, created_at = now()`,
+          [estimate.key, estimate.minutes],
+        )
+      }
     },
 
     // Nezbytní účastníci a prosba o rozpis
