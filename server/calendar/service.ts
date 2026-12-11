@@ -250,8 +250,6 @@ export function createCalendarService(deps: {
   }
 }
 
-export type CalendarService = ReturnType<typeof createCalendarService>
-
 /**
  * Doplní úsekům obsazenosti místo z událostí, které se s nimi překrývají. freeBusy slučuje
  * překrývající se události, úsek dostane místo první z nich.
