@@ -113,12 +113,13 @@ LLM_VERIFY_MODEL=<id modelu>
 
 Co z podkladu jistě vyčíst nejde, se aplikace zeptá v okně „Doptání k podkladu“, které po čtení vyskočí přes stránku. Když ho člověk zavře, nad kalendářem zůstane připomínka se zbývajícími otázkami. Otázky vznikají pravidly z čtení, ne modelem (`findQuestions` v `src/llm/review.ts`):
 
-| Otázka                    | Kdy vznikne                                                              | Odpovědi                            |
-| ------------------------- | ------------------------------------------------------------------------ | ----------------------------------- |
-| Na jaké období platí?     | Týdenní rozvrh bez data platnosti. Do odpovědi platí hledané období.     | Od–do (nejvýš rok), Nevím           |
-| Platí i ve svátek?        | Pravidelný blok vychází na státní svátek.                                | Ve svátek neplatí, Platí, Nevím     |
-| Je to tak? (nejistý blok) | Nejisté čtení. Stejný text a časy jsou jedna otázka pro všechny výskyty. | Ano, Jiný čas, Není to směna, Nevím |
-| Lichý, nebo sudý týden?   | Jako dřív (`findParityQuestions`), jen v okně doptání.                   | Lichý, Sudý                         |
+| Otázka                    | Kdy vznikne                                                                                                       | Odpovědi                            |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Na jaké období platí?     | Týdenní rozvrh bez data platnosti. Do odpovědi platí hledané období.                                              | Od–do (nejvýš rok), Nevím           |
+| Platí i ve svátek?        | Pravidelný blok vychází na státní svátek.                                                                         | Ve svátek neplatí, Platí, Nevím     |
+| Je to tak? (nejistý blok) | Nejisté čtení. Stejný text a časy jsou jedna otázka pro všechny výskyty.                                          | Ano, Jiný čas, Není to směna, Nevím |
+| Kde bloky bývají?         | Některé bloky od začátku hledaného období nemají místo. Jedna otázka za podklad, doplní místo jen tam, kde chybí. | Místo, Nevím                        |
+| Lichý, nebo sudý týden?   | Jako dřív (`findParityQuestions`), jen v okně doptání.                                                            | Lichý, Sudý                         |
 
 Server u podkladu uloží strukturální čtení (`basis`: jedno nebo dvě čtení, hledané období, poznámky) a všechny odpovědi. Po každé odpovědi se podklad přepočítá znovu od začátku (`buildSource`): odpovědi upraví čtení (platnost, volné dny), pak převod na data, porovnání dvou čtení, opravy bloků a svátků a kontroly. Výsledek proto nezávisí na pořadí odpovědí a samotné čtení (`extractWithReport`) jde stejnou cestou bez odpovědí. Po odpovědi na období vypadnou i poznámky modelu o chybějící platnosti. Server při startu přepočítá všechny podklady s doptáním, takže se oprava přepočtu projeví i u už zodpovězených. Podklady přečtené před doptáním čtení uložené nemají a doptat se k nim nejde.
 
