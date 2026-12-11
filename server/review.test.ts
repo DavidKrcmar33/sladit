@@ -97,6 +97,7 @@ describe('doptání po čtení', () => {
     expect(person.sources[0].questions?.map((question) => question.kind)).toEqual([
       'period',
       'shift',
+      'place',
     ])
   })
 
@@ -108,7 +109,10 @@ describe('doptání po čtení', () => {
       }),
     )
     expect(period.person.sources[0].coverage).toEqual([{ from: '2026-11-23', to: '2026-11-29' }])
-    expect(period.person.sources[0].questions?.map((question) => question.kind)).toEqual(['shift'])
+    expect(period.person.sources[0].questions?.map((question) => question.kind)).toEqual([
+      'shift',
+      'place',
+    ])
 
     const { person } = await json<{ person: OwnedPerson }>(
       await anna.send('POST', `${base}/answers`, {
@@ -120,12 +124,15 @@ describe('doptání po čtení', () => {
             end: '14:00',
             change: { type: 'remove' },
           },
+          { kind: 'place', location: 'Brno, Kounicova' },
         ],
       }),
     )
     // Platnost z první odpovědi platí dál.
     expect(person.sources[0].coverage).toEqual([{ from: '2026-11-23', to: '2026-11-29' }])
-    expect(person.sources[0].shifts.map((shift) => shift.label)).toEqual(['P'])
+    expect(person.sources[0].shifts.map((shift) => `${shift.label} ${shift.location}`)).toEqual([
+      'P Brno, Kounicova',
+    ])
     expect(person.sources[0].questions).toEqual([])
   })
 
