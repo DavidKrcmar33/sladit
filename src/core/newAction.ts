@@ -34,7 +34,7 @@ export function updateActionDetails(action: Action, input: NewActionInput): Crea
 /** Parametry akce, jak je ukazuje formulář. */
 export function actionDetails(action: Action): NewActionInput {
   const { name, from, to, durationMinutes, windowStart, windowEnd } = action
-  const { preferredStart, weekendWindowStart, weekendWindowEnd, minPeople } = action
+  const { preferredStart, weekendWindowStart, weekendWindowEnd, minPeople, location } = action
   return {
     name,
     from,
@@ -45,5 +45,6 @@ export function actionDetails(action: Action): NewActionInput {
     ...(preferredStart ? { preferredStart } : {}),
     ...(weekendWindowStart && weekendWindowEnd ? { weekendWindowStart, weekendWindowEnd } : {}),
     ...(minPeople ? { minPeople } : {}),
+    ...(location ? { location } : {}),
   }
 }

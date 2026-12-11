@@ -322,3 +322,30 @@ describe('podmínky akce a výběr času', () => {
     expect(bestCountPerDay(actionWith({ to: '2026-11-24' }), people)).toEqual([2, 3])
   })
 })
+
+describe('cesta mezi místy', () => {
+  // Schůzka 12:00–13:00 v Praze, akce v Brně, cesta 150 minut.
+  const meeting = { ...shift('2026-11-24', '12:00', '13:00'), location: 'Praha' }
+  const schedule = scheduleWith([meeting])
+  const travel = {
+    ...DEFAULT_SCHEDULING_RULES,
+    travelMinutes: (place: string) => (place === 'Praha' ? 150 : undefined),
+  }
+
+  it('does not let someone come from a meeting in another city in time', () => {
+    const at = (start: string, end: string) => ({ date: '2026-11-24', start, end })
+    // Bez znalosti cesty stačí hodina rezervy.
+    expect(attendanceInSlot(schedule, at('14:00', '16:00'))).toBe('available')
+    expect(attendanceInSlot(schedule, at('14:00', '16:00'), travel)).toBe('busy')
+    expect(attendanceInSlot(schedule, at('15:30', '17:30'), travel)).toBe('available')
+  })
+
+  it('keeps a short buffer on the same place and the default one without a place', () => {
+    const here = { ...DEFAULT_SCHEDULING_RULES, travelMinutes: () => 0 }
+    const at = { date: '2026-11-24', start: '13:15', end: '15:15' }
+    expect(attendanceInSlot(schedule, at, here)).toBe('available')
+    expect(attendanceInSlot(scheduleWith([shift('2026-11-24', '12:00', '13:00')]), at, here)).toBe(
+      'busy',
+    )
+  })
+})

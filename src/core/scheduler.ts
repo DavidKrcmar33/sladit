@@ -13,8 +13,13 @@ export type Attendance = 'available' | 'busy' | 'unknown'
 
 export interface SchedulingRules {
   slotStepMinutes: number
-  /** Volný čas před začátkem a po konci směny (cesta, převlečení). */
+  /** Volný čas před začátkem a po konci směny (cesta, převlečení), když cestu neznáme. */
   shiftBufferMinutes: number
+  /**
+   * Doba cesty z místa bloku na místo akce v minutách, když ji známe (odhad od AI, server).
+   * Bez ní, nebo u bloku bez místa, platí `shiftBufferMinutes`.
+   */
+  travelMinutes?: (place: string) => number | undefined
   /** Po směně přes půlnoc je člověk nedostupný minimálně do tohoto času. */
   sleepAfterNightShiftUntil: TimeString
   /**
@@ -52,17 +57,30 @@ interface Interval {
   end: number
 }
 
+/** Nejkratší rezerva i na stejném místě: dojít, převléct se. */
+const MIN_BUFFER_MINUTES = 15
+
+/**
+ * Rezerva kolem bloku: doba cesty z jeho místa na akci, když ji známe, jinak výchozí.
+ * Schůzka ve 13:00 v Praze tak zablokuje pivo ve 14:00 v Brně, i když hodina by jinak stačila.
+ */
+function bufferFor(shift: Shift, rules: SchedulingRules): number {
+  const travel = shift.location ? rules.travelMinutes?.(shift.location) : undefined
+  return travel === undefined ? rules.shiftBufferMinutes : Math.max(MIN_BUFFER_MINUTES, travel)
+}
+
 function blockedInterval(shift: Shift, rules: SchedulingRules): Interval {
+  const buffer = bufferFor(shift, rules)
   const start = absoluteMinutes(shift.date, shift.start)
   const endsNextDay = shift.end <= shift.start
   const end = absoluteMinutes(endsNextDay ? addDays(shift.date, 1) : shift.date, shift.end)
   const blockedUntil = endsNextDay
     ? Math.max(
-        end + rules.shiftBufferMinutes,
+        end + buffer,
         absoluteMinutes(addDays(shift.date, 1), rules.sleepAfterNightShiftUntil),
       )
-    : end + rules.shiftBufferMinutes
-  return { start: start - rules.shiftBufferMinutes, end: blockedUntil }
+    : end + buffer
+  return { start: start - buffer, end: blockedUntil }
 }
 
 function overlaps(a: Interval, b: Interval): boolean {

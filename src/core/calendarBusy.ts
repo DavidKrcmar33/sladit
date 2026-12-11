@@ -8,6 +8,8 @@ export const TIME_ZONE = 'Europe/Prague'
 export interface BusyInterval {
   start: string
   end: string
+  /** Místo události, když ho kalendář zná (jen pro vlastníka a výpočet cesty). */
+  location?: string
 }
 
 /** Označení úseku z kalendáře v rozpisu. */
@@ -74,6 +76,7 @@ export function busyToShifts(intervals: BusyInterval[], timeZone = TIME_ZONE): S
           label: CALENDAR_LABEL,
           raw: '',
           uncertain: false,
+          ...(interval.location ? { location: interval.location } : {}),
         })
       }
       cursor = segmentEnd

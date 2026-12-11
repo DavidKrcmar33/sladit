@@ -51,6 +51,11 @@ export const ShiftSchema = z
     /** Kde v podkladu údaj je (buňka, řádek, strana), aby ho šlo dohledat. */
     source: z.string().optional(),
     /**
+     * Kde člověk ten blok je (učebna a areál, adresa, město). Vidí ho jen vlastník, plánovač
+     * podle něj počítá cestu na akci.
+     */
+    location: z.string().max(200).optional(),
+    /**
      * Blok z rozvrhu, který je jen v lichých, nebo jen v sudých týdnech. Čtení ho vypíše do obou
      * a který týden je který, rozhodne až nastavení zdroje (ParitySchema).
      */
@@ -185,6 +190,8 @@ const actionFields = {
   /** Jiné denní okno pro sobotu a neděli. Bez něj platí i o víkendu `windowStart`–`windowEnd`. */
   weekendWindowStart: TimeStringSchema.optional(),
   weekendWindowEnd: TimeStringSchema.optional(),
+  /** Kde akce bude (město, podnik, adresa). Podle něj se počítá, kdo to stihne z jiného místa. */
+  location: z.string().trim().max(120, 'Místo je příliš dlouhé').optional(),
   /** Nejmenší počet lidí, kteří musí moct. Termín s méně lidmi se nenavrhne. */
   minPeople: z.number().int().min(1, 'Aspoň 1 člověk').max(50).optional(),
 }
@@ -282,6 +289,7 @@ export type ActionParams = Pick<
   | 'weekendWindowStart'
   | 'weekendWindowEnd'
   | 'minPeople'
+  | 'location'
 >
 /** Parametry akce včetně názvu, jak je zadává formulář. */
 export type ActionDetails = z.infer<typeof ActionDetailsSchema>
